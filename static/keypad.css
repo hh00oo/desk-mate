@@ -1,0 +1,87 @@
+#keypad { width: min(650px, calc(100% - 24px)); padding: clamp(12px, 3vw, 20px); }
+.keypad-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.keypad-tabs button { font-size: .82rem; padding: 7px 11px; min-height: 34px; }
+.keypad-tabs button[aria-pressed=true] { border-color: var(--green); color: var(--green); background: #263d2f; }
+.keypad-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(9.5rem, 38%);
+    gap: clamp(6px, 2vw, 14px);
+    align-items: center;
+}
+.keypad-performer {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: clamp(135px, 31vh, 245px);
+    overflow: hidden;
+    border-radius: 12px;
+    background: radial-gradient(ellipse at 50% 70%, #284c4244, #10191700 68%);
+}
+.keypad-performer canvas { max-width: 100%; width: auto; height: 100%; object-fit: contain; }
+.keypad-face { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.keypad-face::before {
+    content: "";
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: 64px;
+    height: 5px;
+    background: repeating-linear-gradient(90deg, #bd9b60 0 4px, transparent 4px 8px);
+    opacity: .76;
+}
+.keypad-face button {
+    min-height: clamp(34px, 6vh, 49px);
+    padding: 3px 1px;
+    font: clamp(.56rem, 2.2vw, .8rem)/1.22 var(--mono);
+    white-space: nowrap;
+}
+.keypad-face small, .keypad-grid small { display: block; font: .7em/1.3 var(--mono); opacity: .76; }
+.keypad-playing { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.keypad-octave { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.keypad-octave button { min-height: 34px; padding: 5px 11px; }
+.piano-keys {
+    position: relative;
+    height: clamp(86px, 21vh, 155px);
+    border-radius: 10px;
+    background: #080c0c;
+    padding: 0;
+}
+.piano-keys .piano-key {
+    position: absolute;
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    min-height: 0;
+    padding: 0 0 .5em;
+    border-radius: 0 0 6px 6px;
+    font-family: var(--mono);
+    font-size: clamp(.52rem, 2.3vw, .85rem);
+}
+.piano-keys .white-key { inset: 0 auto 0 calc(var(--key-position) * 12.5%); width: 12.5%; background: #f0f2df; color: #21332a; border-color: #8e9c8c; }
+.piano-keys .black-key {
+    left: calc(var(--key-position) * 12.5%);
+    top: 0;
+    z-index: 1;
+    width: 8.5%;
+    height: 61%;
+    transform: translateX(-50%);
+    background: #17272a;
+    color: #ddf7ec;
+}
+.piano-keys .pressed-key, .keypad-face .pressed-key { background: #a8f1a1; color: #15331d; box-shadow: 0 0 15px #8de3ad85; }
+.keypad-question { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+#keypad-prompt { font-size: clamp(1rem, 4vw, 1.45rem); }
+#keypad-score { color: var(--muted); white-space: nowrap; font-size: .78rem; }
+.keypad-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.keypad-grid.quiz-keys { grid-template-columns: 1fr; }
+.keypad-grid button { min-height: clamp(43px, 8vh, 65px); padding-inline: 5px; overflow-wrap: anywhere; }
+.keypad-grid .target-key { color: #152722; background: #ceff93; border-color: #ceff93; }
+#keypad-feedback:empty { margin-block-start: 0; }
+.tree-event-stop {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: max(14px, env(safe-area-inset-top));
+    inset-inline-start: 16px;
+    color: #fff1ed;
+    background: #53262d;
+    border-color: #ad6870;
+}

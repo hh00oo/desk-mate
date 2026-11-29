@@ -1,0 +1,23 @@
+.character.has-stage[data-scene=evergreen] {
+    background:
+        radial-gradient(ellipse at 50% 72%, #12363c 0%, transparent 49%),
+        radial-gradient(ellipse at 49% 31%, #11252d 0%, #060f18 56%, #04080e 90%);
+}
+
+.character[data-scene=evergreen] .character-stage {
+    width: min(96vw, 91svh, 790px);
+    transform: translateY(-2svh);
+    filter: drop-shadow(0 0 16px #b7edd428);
+}
+
+.character[data-scene=evergreen] .character-touch { cursor: pointer; }
+
+.tree-mode-exit {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: max(14px, env(safe-area-inset-top));
+    inset-inline-end: 16px;
+    background: #102825ec;
+}
+
+#tree-mode[aria-pressed=true] { color: var(--green); border-color: var(--green); }

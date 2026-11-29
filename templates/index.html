@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0e1512">
+    <title>Desk Mate · 공부 케어</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='desk.css', v='studio') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='tree.css', v='studio') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='keypad.css', v='studio') }}">
+</head>
+<body>
+    <main class="desk">
+        <section class="character character-palette" id="character" data-scene="idle" data-lighting="neutral" aria-label="Desk Mate 캐릭터">
+            <button class="tree-mode-exit" type="button" id="tree-mode-exit" hidden>트리 모드 끄기</button>
+            <button class="tree-event-stop" type="button" id="tree-stop" hidden>이벤트 중단</button>
+            <div class="character-sky" aria-hidden="true">
+                <span class="morning-symbol">☀</span>
+                <div class="evening-sky"><div class="moon"></div><div class="night-stars"></div></div>
+            </div>
+            <button class="character-touch" id="character-touch" type="button" title="드래그해서 회전 · 클릭해서 인사" aria-label="캐릭터에게 인사하기" aria-describedby="mood">
+                <canvas id="character-stage" class="character-stage" width="672" height="620" aria-hidden="true" hidden></canvas>
+                <span class="text-art" id="art" aria-hidden="true"></span>
+            </button>
+            <p class="sr-only" id="mood">대기 중</p>
+            <div class="character-response" id="character-response">
+                <p class="character-message" id="message" aria-live="polite"></p>
+            </div>
+        </section>
+        <div class="composer-dock">
+            <section id="assistant-reply" class="assistant-reply" aria-label="비서 답변" hidden>
+                <button class="subtle" id="assistant-reply-close" type="button" aria-label="답변 닫기">×</button>
+                <p class="assistant-reply-label">Desk Mate</p>
+                <div id="assistant-reply-text" class="math-text" role="status"></div>
+            </section>
+            <p id="assistant-status" role="status"></p>
+            <form id="command-form" class="composer">
+                <button id="controls-open" type="button" aria-haspopup="dialog" aria-controls="controls">☰ 메뉴</button>
+                <input id="command" aria-label="비서에게 질문 또는 명령 입력" placeholder="2+4, 지금 몇 시야? 뭐든 물어보세요" autocomplete="off" maxlength="500">
+                <button type="submit" aria-label="명령 보내기" title="보내기">↑</button>
+            </form>
+        </div>
+    </main>
+
+    <dialog id="web-drawing" aria-labelledby="web-drawing-title">
+        <header class="panel-head">
+            <h2 id="web-drawing-title">그림</h2>
+            <form method="dialog"><button class="subtle" type="submit">닫기</button></form>
+        </header>
+        <canvas id="web-drawing-canvas" width="640" height="320" role="img" aria-label="Desk Mate가 그린 그림"></canvas>
+    </dialog>
+
+    <dialog id="controls" aria-labelledby="controls-title">
+        <header class="panel-head">
+            <h2 id="controls-title">Desk Mate</h2>
+            <button class="subtle" id="controls-close" type="button">닫기</button>
+        </header>
+        <section class="controls-grid">
+            <article class="focus panel" aria-labelledby="focus-title">
+                <h1 id="focus-title">집중 시간</h1>
+                <time class="timer" id="timer">00:00:00</time>
+                <div class="actions">
+                    <button class="primary" id="start">공부 시작</button>
+                    <button class="subtle" id="reset">초기화</button>
+                </div>
+            </article>
+            <article class="panel" aria-labelledby="help-title">
+                <header class="panel-head"><h2 id="help-title">공부 비서</h2></header>
+                <button class="primary wide" id="question-open">문제 모드</button>
+                <div class="actions"><button id="keypad-open" type="button">피아노</button><button id="games-open" type="button">게임 모드</button></div>
+                <label for="pet-choice">캐릭터</label>
+                <select id="pet-choice">
+                    <optgroup label="움직이는 아스키">
+                        <option value="robot">레트로 로봇</option>
+                        <option value="astronaut">별빛 우주인</option>
+                        <option value="sprout">새싹 화분</option>
+                    </optgroup>
+                    <optgroup label="아스키">
+                        <option value="cat">살구 고양이</option>
+                        <option value="rabbit">딸기 토끼</option>
+                        <option value="bear">꿀밤 곰</option>
+                        <option value="penguin">빙하 펭귄</option>
+                    </optgroup>
+                </select>
+                <button id="replay-build" type="button">캐릭터 다시 쌓기</button>
+                <div class="actions">
+                    <button class="subtle" type="button" id="tree-mode" aria-pressed="false">트리 모드</button>
+                    <button class="subtle" type="button" id="tree">트리 이벤트</button>
+                    <button class="subtle" type="button" id="snow-globe">스노우볼</button>
+                </div>
+            </article>
+        </section>
+
+        <section class="readings" aria-label="책상 환경">
+            <article><h2>조명</h2><p class="value" id="light-value">—</p><p class="hint" id="light-hint">LDR 상대 밝기</p></article>
+            <article><h2>온도</h2><p class="value" id="temp-value">—</p><p class="hint" id="temp-hint">DHT11</p></article>
+            <article><h2>습도</h2><p class="value" id="humidity-value">—</p><p class="hint" id="humidity-hint">DHT11</p></article>
+        </section>
+
+        <details id="settings" {% if not config.hardware %}open{% endif %}>
+            <summary>{{ '조명 보정' if config.hardware else '데모 센서 조절' }}</summary>
+            <div class="settings">
+                {% if not config.hardware %}
+                <label>밝기 <input type="range" id="demo-light" min="0" max="100" value="64"></label>
+                <label>온도 <input type="range" id="demo-temp" min="12" max="38" value="23"></label>
+                <label>습도 <input type="range" id="demo-humidity" min="20" max="85" value="50"></label>
+                {% else %}
+                <label>LDR 어두울 때 ADC <input type="number" id="light-dark" min="0" max="1023" value="0"></label>
+                <label>LDR 밝을 때 ADC <input type="number" id="light-bright" min="0" max="1023" value="1023"></label>
+                {% endif %}
+            </div>
+        </details>
+    </dialog>
+
+    <dialog id="keypad" aria-labelledby="keypad-title">
+        <header class="panel-head">
+            <h2 id="keypad-title">피아노</h2>
+            <form method="dialog"><button class="subtle" type="submit">닫기</button></form>
+        </header>
+        <div class="keypad-tabs" aria-label="키패드 모드 선택">
+            <button type="button" data-keypad-mode="piano">피아노</button>
+            <button type="button" data-keypad-mode="mole">두더지</button>
+            <button type="button" data-keypad-mode="math">계산 두더지</button>
+            <button type="button" data-keypad-mode="quiz">영단어 퀴즈</button>
+        </div>
+        <div class="keypad-stage" id="keypad-stage">
+            <div class="keypad-performer" id="keypad-performer">
+                <canvas id="piano-character" width="672" height="620" aria-label="연주에 맞춰 춤추는 캐릭터" role="img" hidden></canvas>
+            </div>
+            <div id="keypad-face" class="keypad-face" aria-label="커넥터를 위에 둔 실물 키패드"></div>
+        </div>
+        <div class="keypad-playing" id="keypad-playing" hidden>
+            <label for="keypad-voice" class="sr-only">연주 방식</label>
+            <select id="keypad-voice"><option value="single">단음</option><option value="chord">화음</option><option value="arpeggio">아르페지오</option></select>
+            <div class="keypad-octave"><button type="button" data-keypad-control="13" aria-label="옥타브 내리기">−</button><span id="keypad-octave">C4</span><button type="button" data-keypad-control="14" aria-label="옥타브 올리기">+</button></div>
+        </div>
+        <div class="keypad-question" id="keypad-question" hidden>
+            <strong id="keypad-prompt"></strong><span id="keypad-score"></span>
+        </div>
+        <div id="keypad-keys" aria-label="건반"></div>
+        <button type="button" class="subtle" id="keypad-retry" hidden>틀린 단어 다시 풀기</button>
+        <p id="keypad-feedback" class="hint" role="status"></p>
+    </dialog>
+
+    <dialog id="question" aria-labelledby="question-title">
+        <header class="panel-head"><h2 id="question-title">문제 모드</h2><button class="subtle" id="question-close">닫기</button></header>
+        <div id="question-content" class="question-content">
+            <div class="question-intro character-palette" data-scene="question">
+                <div id="question-avatar" class="question-avatar" title="드래그해서 캐릭터 회전" aria-hidden="true">
+                    <canvas id="question-stage" class="character-stage" width="672" height="620" hidden></canvas>
+                    <span class="text-art" id="question-art"></span>
+                </div>
+                <p class="hint" id="model-status" role="status">{{ '풀이 모델 확인 중' if config.solver else '풀이 모델 연결 전 · 예시 풀이 확인 가능' }}</p>
+            </div>
+            <div class="viewport">
+                <video id="webcam" autoplay muted playsinline hidden></video>
+                <canvas id="pi-view" width="640" height="480" hidden></canvas>
+                <span id="camera-empty">문제가 화면에 들어오도록 카메라를 맞춰 주세요.</span>
+                <span class="auto-guide" id="auto-guide" hidden aria-hidden="true"></span>
+            </div>
+            <div class="actions">
+                <select id="camera-source" aria-label="카메라 선택">
+                    {% if config.piCamera %}<option value="pi">{{ config.cameraLabel }}</option>{% endif %}
+                    <option value="webcam">이 기기의 웹캠</option>
+                </select>
+                <button id="camera-toggle">카메라 켜기</button>
+                <span id="camera-status" class="hint" role="status">꺼짐</span>
+            </div>
+            <div class="actions">
+                <label class="hint"><input type="checkbox" id="auto-capture" checked> 자동 촬영</label>
+                <button class="primary" id="snap" disabled>지금 촬영</button>
+                <label class="file-button">사진 선택<input type="file" id="photo-file" accept="image/*"></label>
+            </div>
+            <p class="hint" id="auto-status" role="status"></p>
+            <img id="question-photo" alt="촬영하거나 선택한 문제 사진" hidden>
+            <div class="actions">
+                <button class="primary" id="solve" disabled>풀이 요청</button>
+                <button class="subtle" id="question-retake" type="button" hidden>다시 촬영</button>
+                <button class="subtle" id="example">예시 풀이 보기</button>
+            </div>
+            <p id="solve-status" class="hint" role="status"></p>
+            <div id="answer" class="study-message math-text" hidden></div>
+            <div id="study-turns" aria-label="이 문제의 후속 대화"></div>
+            <p id="study-chat-status" class="hint" role="status"></p>
+        </div>
+        <form id="study-follow-up" class="study-follow-up">
+            <label for="study-question" class="sr-only">이 문제에 대해 질문하기</label>
+            <input type="text" id="study-question" placeholder="이 문제에 대해 질문하기" maxlength="500" autocomplete="off" required>
+            <button type="submit" class="primary" id="study-send">질문 보내기</button>
+        </form>
+    </dialog>
+
+    <script type="application/json" id="config">{{ config | tojson }}</script>
+    <script type="module" src="{{ url_for('static', filename='desk.mjs', v='studio') }}"></script>
+</body>
+</html>
